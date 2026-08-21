@@ -1,0 +1,28 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  color: #172033;
+}
+
+#app {
+  min-height: 100vh;
+  padding: 1px 0;
+}
+
+button {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1d4ed8;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  background: #c7d2fe !important;
+}
