@@ -1,172 +1,96 @@
 import './style.css'
 
-const products = [
-  {
-    name: 'boAt Rockerz 450',
-    price: 1499,
-    type: 'Headphones',
-    note: 'Budget-friendly wireless headphones for daily study and music.',
-  },
-  {
-    name: 'JBL Tune 510BT',
-    price: 2999,
-    type: 'Headphones',
-    note: 'Lightweight headphones with strong battery life and clear sound.',
-  },
-  {
-    name: 'Sony WH-CH520',
-    price: 3990,
-    type: 'Headphones',
-    note: 'Comfortable headphones with balanced audio and long battery life.',
-  },
+const demoProducts = [
+  { id: 'boat', name: 'boAt Rockerz 450', merchant: 'Demo catalogue', price: 1499, rating: 4.2, reviews: 1842, category: 'Audio', icon: '🎧', color: 'purple', note: 'Wireless headphones for study and music.' },
+  { id: 'jbl', name: 'JBL Tune 510BT', merchant: 'Demo catalogue', price: 2999, rating: 4.4, reviews: 930, category: 'Audio', icon: '🎵', color: 'orange', note: 'Lightweight headphones with long battery life.' },
+  { id: 'sony', name: 'Sony WH-CH520', merchant: 'Demo catalogue', price: 3990, rating: 4.5, reviews: 711, category: 'Audio', icon: '🎶', color: 'blue', note: 'Comfortable Bluetooth headphones with balanced sound.' },
+  { id: 'band', name: 'Mi Smart Band', merchant: 'Demo catalogue', price: 2499, rating: 4.1, reviews: 624, category: 'Wearables', icon: '⌚', color: 'green', note: 'Fitness and sleep tracking for everyday routines.' },
+  { id: 'mouse', name: 'Logitech M331', merchant: 'Demo catalogue', price: 1295, rating: 4.3, reviews: 503, category: 'Accessories', icon: '🖱️', color: 'pink', note: 'Quiet wireless mouse for daily work and study.' },
+  { id: 'keyboard', name: 'Portronics Key5', merchant: 'Demo catalogue', price: 1699, rating: 4.0, reviews: 248, category: 'Accessories', icon: '⌨️', color: 'yellow', note: 'Compact wireless keyboard for a clean desk.' },
 ]
 
-document.querySelector('#app').innerHTML = `
-  <main style="max-width: 900px; margin: 40px auto; padding: 24px; font-family: Arial, sans-serif;">
-    <p style="color: #2563eb; font-weight: bold;">AGENTPAY</p>
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
+const state = { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo', selected: null }
+const app = document.querySelector('#app')
 
-    <h1 style="font-size: 42px; margin-bottom: 12px;">Shop with a payment-ready agent.</h1>
-
-    <p style="font-size: 18px; color: #4b5563; margin-bottom: 28px;">
-      Tell AgentPay what you need. It will suggest matching products from our demo catalogue.
-    </p>
-
-    <section style="border: 1px solid #d1d5db; border-radius: 14px; padding: 20px; background: white;">
-      <p style="margin-top: 0; color: #6b7280;">Try an example:</p>
-
-      <button id="example-btn" style="padding: 10px 14px; border: 0; border-radius: 8px; background: #e0e7ff; cursor: pointer;">
-        I need headphones under ₹3,000 for study and music
-      </button>
-
-      <div style="display: flex; gap: 10px; margin-top: 20px;">
-        <input
-          id="user-input"
-          placeholder="Describe what you want to buy..."
-          style="flex: 1; padding: 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px;"
-        />
-        <button id="send-btn" style="padding: 14px 18px; border: 0; border-radius: 8px; background: #2563eb; color: white; cursor: pointer;">
-          Ask AgentPay
-        </button>
-      </div>
+app.innerHTML = `
+  <header class="topbar"><a class="brand" href="#top">✦ <span>AgentPay</span></a><nav><a href="#discover">Discover</a><a href="#how">How it works</a></nav><button id="saved" class="saved">Saved <b>0</b></button></header>
+  <main id="top">
+    <section class="hero"><div><p class="eyebrow">SMART PRODUCT DISCOVERY</p><h1>Find the right thing.<br><em>Not just more things.</em></h1><p class="intro">Describe what you need and set a budget. AgentPay makes it easier to narrow the options and make a clear choice.</p></div><div class="orb">✦</div></section>
+    <section class="search-box"><form id="search-form"><label class="query"><span>⌕</span><input id="query" placeholder="Try “headphones for study”" autocomplete="off"></label><label class="budget"><span>Under</span><input id="budget" placeholder="₹ Budget" inputmode="numeric"></label><button class="primary">Search products <span>→</span></button></form><div class="chips"><span>Quick picks</span><button data-q="headphones for study" data-budget="3000">Headphones under ₹3,000</button><button data-q="wireless keyboard" data-budget="2000">Study desk setup</button><button data-q="fitness band" data-budget="3000">Fitness essentials</button></div></section>
+    <section class="catalogue" id="discover"><aside><p class="eyebrow">BROWSE BY CATEGORY</p><div id="categories" class="categories"><button class="active" data-category="All">All picks <small>6</small></button><button data-category="Audio">Audio <small>3</small></button><button data-category="Wearables">Wearables <small>1</small></button><button data-category="Accessories">Accessories <small>2</small></button></div><div class="side-note"><i>i</i><p><b>Live-search ready</b>Add a supported data-provider key for current merchant offers.</p></div></aside>
+      <div class="results"><div class="result-top"><div><p class="eyebrow">CURATED FOR YOU</p><h2>Popular picks, <em>sorted simply.</em></h2></div><label>Sort<select id="sort"><option value="relevance">Best match</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="rating">Highest rated</option></select></label></div><div class="status" id="status"></div><div class="grid" id="grid"></div></div>
     </section>
-
-    <section id="result" style="margin-top: 24px;"></section>
-  </main>
+    <section class="how" id="how"><div><p class="eyebrow">A SIMPLE FLOW</p><h2>Less searching.<br><em>Better choosing.</em></h2></div><ol><li><span>01</span><div><h3>Describe your need</h3><p>Use everyday language and set a realistic budget.</p></div></li><li><span>02</span><div><h3>Review the options</h3><p>See price, merchant, rating, and product details.</p></div></li><li><span>03</span><div><h3>Choose where to buy</h3><p>Live results open the verified merchant listing.</p></div></li></ol></section>
+  </main><div id="drawer" hidden></div><footer>AgentPay · Product discovery prototype <span>Built for thoughtful shopping</span></footer>
 `
 
-const input = document.querySelector('#user-input')
-const result = document.querySelector('#result')
+const grid = document.querySelector('#grid')
+const status = document.querySelector('#status')
+const query = document.querySelector('#query')
+const budget = document.querySelector('#budget')
+const sort = document.querySelector('#sort')
+const drawer = document.querySelector('#drawer')
 
-function showRecommendations() {
-  const query = input.value.trim()
-
-  if (!query) {
-    result.innerHTML = `<p style="color: #dc2626;">Please describe what you want to buy first.</p>`
-    return
-  }
-
-  const budgetMatch = query.match(/under\s*₹?\s*([\d,]+)/i)
-  const budget = budgetMatch
-    ? Number(budgetMatch[1].replaceAll(',', ''))
-    : null
-
-  const recommendedProducts = budget
-    ? products.filter((product) => product.price <= budget)
-    : products
-
-  if (recommendedProducts.length === 0) {
-    result.innerHTML = `
-      <p style="color: #dc2626;">
-        We do not have a matching demo product within this budget yet.
-      </p>
-    `
-    return
-  }
-
-  result.innerHTML = `
-    <p style="font-weight: bold; color: #2563eb;">AgentPay understood your request:</p>
-    <p style="margin-bottom: 20px;">“${query}”</p>
-    <h2>Recommended for you</h2>
-
-    ${recommendedProducts
-      .map(
-        (product) => `
-          <article style="background: white; border: 1px solid #dbeafe; border-radius: 12px; padding: 18px; margin: 12px 0;">
-            <p style="margin: 0; color: #2563eb; font-weight: bold;">${product.type}</p>
-            <h3 style="margin: 8px 0;">${product.name}</h3>
-            <p style="margin: 8px 0; color: #4b5563;">${product.note}</p>
-            <strong>₹${product.price.toLocaleString('en-IN')}</strong>
-          </article>
-          <button
-  class="select-btn"
-  data-product="${product.name}"
-  style="display: block; margin-top: 14px; padding: 10px 14px; border: 0; border-radius: 8px; background: #2563eb; color: white; cursor: pointer;"
->
-  Select this product
-</button>
-        `,
-      )
-      .join('')}
-  `
+function matches(product) {
+  const text = `${product.name} ${product.category} ${product.note}`.toLowerCase()
+  const terms = state.query.toLowerCase().split(/\s+/).filter(Boolean)
+  const searchMatch = !terms.length || terms.some((term) => text.includes(term))
+  const categoryMatch = state.category === 'All' || product.category === state.category
+  const max = Number(state.budget.replace(/[^\d]/g, ''))
+  return searchMatch && categoryMatch && (!max || product.price <= max)
 }
 
-document.querySelector('#example-btn').addEventListener('click', () => {
-  input.value = 'I need headphones under ₹3,000 for study and music'
-  showRecommendations()
-})
+function selectedProducts() {
+  const products = state.products.filter(matches)
+  if (sort.value === 'low') return products.sort((a, b) => a.price - b.price)
+  if (sort.value === 'high') return products.sort((a, b) => b.price - a.price)
+  if (sort.value === 'rating') return products.sort((a, b) => b.rating - a.rating)
+  return products
+}
 
-document.querySelector('#send-btn').addEventListener('click', showRecommendations)
+function card(product) {
+  const visual = product.image ? `<img src="${product.image}" alt="${product.name}" loading="lazy">` : `<span class="product-icon ${product.color || 'green'}">${product.icon || '✦'}</span>`
+  const badge = state.source === 'live' ? '<span class="live">Live offer</span>' : ''
+  return `<article class="card"><div class="visual ${product.image ? 'photo' : ''}">${badge}${visual}<button data-product="${product.id}" class="heart" aria-label="Save ${product.name}">♡</button></div><div class="card-copy"><p class="merchant">${product.merchant || 'Merchant offer'}</p><h3>${product.name}</h3><p class="note">${product.note || 'Current details returned by the product provider.'}</p><p class="rating">★ ${Number(product.rating || 0).toFixed(1)} <small>${product.reviews ? `(${Number(product.reviews).toLocaleString('en-IN')})` : ''}</small></p><div class="card-bottom"><strong>${money.format(product.price)}</strong><button data-product="${product.id}" class="details">View details →</button></div></div></article>`
+}
 
-input.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') showRecommendations()
-})
-result.addEventListener('click', (event) => {
-  const payButton = event.target.closest('.pay-btn')
+function render() {
+  const products = selectedProducts()
+  const live = state.source === 'live'
+  status.innerHTML = `<i class="${live ? '' : 'demo'}"></i><b>${live ? 'Live merchant offers' : 'Demo catalogue'}</b><span>${products.length} matches${state.query ? ` for “${state.query}”` : ''}${live ? '' : ' · Connect a provider for current web offers.'}</span>`
+  grid.innerHTML = products.length ? products.map(card).join('') : `<div class="empty"><span>⌕</span><h3>No match yet</h3><p>Try a wider budget or fewer words.</p><button id="reset" class="outline">Reset filters</button></div>`
+}
 
-  if (payButton) {
-    const selectedProduct = products.find(
-      (product) => product.name === payButton.dataset.product,
-    )
-
-    result.innerHTML = `
-      <section style="background: #ecfdf5; border: 1px solid #86efac; border-radius: 12px; padding: 20px;">
-        <p style="margin-top: 0; color: #15803d; font-weight: bold;">DEMO PAYMENT SUCCESSFUL</p>
-        <h2 style="margin: 8px 0;">Order confirmed: ${selectedProduct.name}</h2>
-        <p>Demo amount: <strong>₹${selectedProduct.price.toLocaleString('en-IN')}</strong></p>
-        <p style="color: #4b5563;">
-          This is a simulated checkout only. No real payment was made.
-        </p>
-      </section>
-    `
-    return
+async function liveSearch() {
+  const endpoint = new URL('/api/products', location.origin)
+  endpoint.searchParams.set('q', state.query || 'popular products')
+  if (state.budget) endpoint.searchParams.set('maxPrice', state.budget.replace(/[^\d]/g, ''))
+  try {
+    const response = await fetch(endpoint)
+    const payload = await response.json()
+    if (!response.ok || !payload.items?.length) throw new Error('No live items')
+    state.products = payload.items
+    state.source = 'live'
+  } catch {
+    state.products = demoProducts
+    state.source = 'demo'
   }
+}
 
-  const selectButton = event.target.closest('.select-btn')
+function showProduct(product) {
+  state.selected = product
+  document.querySelector('#saved b').textContent = '1'
+  drawer.hidden = false
+  drawer.innerHTML = `<div class="drawer-content"><div><p class="eyebrow">SAVED PICK</p><h2>${product.name}</h2><p>${money.format(product.price)} · ${product.merchant || 'Merchant offer'}</p></div><div class="drawer-actions">${product.url ? `<a class="primary open-offer" href="${product.url}" target="_blank" rel="noreferrer">Open merchant offer ↗</a>` : '<span class="demo-text">Demo item · no merchant link</span>'}<button id="close" aria-label="Close">×</button></div></div>`
+}
 
-  if (!selectButton) return
-
-  const selectedProduct = products.find(
-    (product) => product.name === selectButton.dataset.product,
-  )
-
-  result.innerHTML = `
-    <section style="background: #ecfdf5; border: 1px solid #86efac; border-radius: 12px; padding: 20px;">
-      <p style="margin-top: 0; color: #15803d; font-weight: bold;">PRODUCT SELECTED</p>
-      <h2 style="margin: 8px 0;">${selectedProduct.name}</h2>
-      <p>${selectedProduct.note}</p>
-      <h3>Amount: ₹${selectedProduct.price.toLocaleString('en-IN')}</h3>
-
-      <button
-        class="pay-btn"
-        data-product="${selectedProduct.name}"
-        style="padding: 12px 16px; border: 0; border-radius: 8px; background: #2563eb; color: white; cursor: pointer;"
-      >
-        Proceed to demo payment
-      </button>
-
-      <p style="color: #4b5563; margin-bottom: 0; margin-top: 14px;">
-        This is a demo checkout—no real payment will be processed.
-      </p>
-    </section>
-  `
-})
+document.querySelector('#search-form').addEventListener('submit', async (event) => { event.preventDefault(); state.query = query.value.trim(); state.budget = budget.value; grid.innerHTML = '<div class="loading"><span></span> Looking for products…</div>'; await liveSearch(); render() })
+document.querySelectorAll('[data-q]').forEach((button) => button.addEventListener('click', async () => { query.value = button.dataset.q; budget.value = button.dataset.budget; state.query = query.value; state.budget = budget.value; await liveSearch(); render() }))
+document.querySelector('#categories').addEventListener('click', (event) => { const button = event.target.closest('[data-category]'); if (!button) return; state.category = button.dataset.category; document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item === button)); render() })
+sort.addEventListener('change', render)
+grid.addEventListener('click', (event) => { const button = event.target.closest('[data-product]'); if (!button) return; const product = state.products.find((item) => item.id === button.dataset.product); if (product) showProduct(product) })
+document.querySelector('#saved').addEventListener('click', () => { if (state.selected) showProduct(state.selected) })
+drawer.addEventListener('click', (event) => { if (event.target.id === 'close') drawer.hidden = true })
+document.addEventListener('click', (event) => { if (event.target.id !== 'reset') return; Object.assign(state, { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo' }); query.value = ''; budget.value = ''; document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item.dataset.category === 'All')); render() })
+render()
