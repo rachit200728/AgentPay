@@ -10,7 +10,7 @@ const demoProducts = [
 ]
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
-const state = { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo', selected: null }
+const state = { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo', selected: null, liveMessage: '' }
 const app = document.querySelector('#app')
 
 app.innerHTML = `
@@ -58,7 +58,8 @@ function card(product) {
 function render() {
   const products = selectedProducts()
   const live = state.source === 'live'
-  status.innerHTML = `<i class="${live ? '' : 'demo'}"></i><b>${live ? 'Live merchant offers' : 'Demo catalogue'}</b><span>${products.length} matches${state.query ? ` for “${state.query}”` : ''}${live ? '' : ' · Connect a provider for current web offers.'}</span>`
+  const fallbackNote = state.liveMessage ? ` · Live search: ${state.liveMessage}` : ' · Connect a provider for current web offers.'
+  status.innerHTML = `<i class="${live ? '' : 'demo'}"></i><b>${live ? 'Live merchant offers' : 'Demo catalogue'}</b><span>${products.length} matches${state.query ? ` for “${state.query}”` : ''}${live ? '' : fallbackNote}</span>`
   grid.innerHTML = products.length ? products.map(card).join('') : `<div class="empty"><span>⌕</span><h3>No match yet</h3><p>Try a wider budget or fewer words.</p><button id="reset" class="outline">Reset filters</button></div>`
 }
 
@@ -68,13 +69,16 @@ async function liveSearch() {
   if (state.budget) endpoint.searchParams.set('maxPrice', state.budget.replace(/[^\d]/g, ''))
   try {
     const response = await fetch(endpoint)
-    const payload = await response.json()
-    if (!response.ok || !payload.items?.length) throw new Error('No live items')
+    const payload = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(payload.error || 'Live product search failed.')
+    if (!payload.items?.length) throw new Error('No live items')
     state.products = payload.items
     state.source = 'live'
-  } catch {
+    state.liveMessage = ''
+  } catch (error) {
     state.products = demoProducts
     state.source = 'demo'
+    state.liveMessage = error.message === 'No live items' ? 'No matching current offers found.' : error.message
   }
 }
 

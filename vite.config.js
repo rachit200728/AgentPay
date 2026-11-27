@@ -27,7 +27,7 @@ function productSearchApi(apiKey) {
           url.searchParams.set('hl', 'en')
           url.searchParams.set('api_key', apiKey)
           const providerResponse = await fetch(url)
-          if (!providerResponse.ok) throw new Error(`Provider returned ${providerResponse.status}`)
+          if (!providerResponse.ok) throw new Error(`The provider rejected the request (${providerResponse.status}).`)
           const payload = await providerResponse.json()
           const items = (payload.shopping_results || [])
             .map((item, index) => ({
@@ -45,9 +45,9 @@ function productSearchApi(apiKey) {
             .filter((item) => item.name && Number.isFinite(item.price))
             .filter((item) => !maxPrice || item.price <= maxPrice)
           response.end(JSON.stringify({ items }))
-        } catch {
+        } catch (error) {
           response.statusCode = 502
-          response.end(JSON.stringify({ error: 'Live product search failed.' }))
+          response.end(JSON.stringify({ error: error.message || 'Live product search failed.' }))
         }
       })
     },
