@@ -89,8 +89,18 @@ function showProduct(product) {
   drawer.innerHTML = `<div class="drawer-content"><div><p class="eyebrow">SAVED PICK</p><h2>${product.name}</h2><p>${money.format(product.price)} · ${product.merchant || 'Merchant offer'}</p></div><div class="drawer-actions">${product.url ? `<a class="primary open-offer" href="${product.url}" target="_blank" rel="noreferrer">Open merchant offer ↗</a>` : '<span class="demo-text">Demo item · no merchant link</span>'}<button id="close" aria-label="Close">×</button></div></div>`
 }
 
-document.querySelector('#search-form').addEventListener('submit', async (event) => { event.preventDefault(); state.query = query.value.trim(); state.budget = budget.value; grid.innerHTML = '<div class="loading"><span></span> Looking for products…</div>'; await liveSearch(); render() })
-document.querySelectorAll('[data-q]').forEach((button) => button.addEventListener('click', async () => { query.value = button.dataset.q; budget.value = button.dataset.budget; state.query = query.value; state.budget = budget.value; await liveSearch(); render() }))
+function skeletonCards(count = 6) {
+  return Array.from({ length: count }, () =>
+    `<div class="skeleton-card"><div class="skel-visual"></div><div class="skel-body"><div class="skel-line w30"></div><div class="skel-line w80"></div><div class="skel-line w100"></div><div class="skel-line w60"></div><div class="skel-line w40"></div></div></div>`
+  ).join('')
+}
+
+function scrollToResults() {
+  document.querySelector('#discover')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+document.querySelector('#search-form').addEventListener('submit', async (event) => { event.preventDefault(); state.query = query.value.trim(); state.budget = budget.value; grid.innerHTML = skeletonCards(); scrollToResults(); await liveSearch(); render() })
+document.querySelectorAll('[data-q]').forEach((button) => button.addEventListener('click', async () => { query.value = button.dataset.q; budget.value = button.dataset.budget; state.query = query.value; state.budget = budget.value; grid.innerHTML = skeletonCards(); scrollToResults(); await liveSearch(); render() }))
 document.querySelector('#categories').addEventListener('click', (event) => { const button = event.target.closest('[data-category]'); if (!button) return; state.category = button.dataset.category; document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item === button)); render() })
 sort.addEventListener('change', render)
 grid.addEventListener('click', (event) => { const button = event.target.closest('[data-product]'); if (!button) return; const product = state.products.find((item) => item.id === button.dataset.product); if (product) showProduct(product) })
