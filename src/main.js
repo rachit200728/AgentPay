@@ -10,19 +10,71 @@ const demoProducts = [
 ]
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
-const state = { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo', selected: null, liveMessage: '' }
+const state = { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo', selected: null, liveMessage: '', compareList: [], viewMode: 'grid' }
 const app = document.querySelector('#app')
 
 app.innerHTML = `
-  <header class="topbar"><a class="brand" href="#top"><img src="/logo.svg" alt="" class="brand-logo" /><span>AgentPay</span></a><nav><a href="#discover">Discover</a><a href="#how">How it works</a></nav><button id="saved" class="saved">Saved <b>0</b></button></header>
+  <header class="topbar">
+    <a class="brand" href="#top"><img src="/logo.svg" alt="" class="brand-logo" /><span>AgentPay</span></a>
+    <nav><a href="#discover">Discover</a><a href="#how">How it works</a></nav>
+    <div class="topbar-right">
+      <button id="compare-btn" class="compare-btn" title="Compare selected products">Compare <b>0</b></button>
+      <button id="saved" class="saved">Saved <b>0</b></button>
+    </div>
+  </header>
   <main id="top">
-    <section class="hero"><div><p class="eyebrow">SMART PRODUCT DISCOVERY</p><h1>Find the right thing.<br><em>Not just more things.</em></h1><p class="intro">Describe what you need and set a budget. AgentPay makes it easier to narrow the options and make a clear choice.</p></div><div class="orb"><img src="/logo.svg" alt="AgentPay" class="orb-logo" /></div></section>
-    <section class="search-box"><form id="search-form"><label class="query"><span>⌕</span><input id="query" placeholder="Try “headphones for study”" autocomplete="off"></label><label class="budget"><span>Under</span><input id="budget" placeholder="₹ Budget" inputmode="numeric"></label><button class="primary">Search products <span>→</span></button></form><div class="chips"><span>Quick picks</span><button data-q="headphones for study" data-budget="3000">Headphones under ₹3,000</button><button data-q="wireless keyboard" data-budget="2000">Study desk setup</button><button data-q="fitness band" data-budget="3000">Fitness essentials</button></div></section>
-    <section class="catalogue" id="discover"><aside><p class="eyebrow">BROWSE BY CATEGORY</p><div id="categories" class="categories"><button class="active" data-category="All">All picks <small>6</small></button><button data-category="Audio">Audio <small>3</small></button><button data-category="Wearables">Wearables <small>1</small></button><button data-category="Accessories">Accessories <small>2</small></button></div><div class="side-note"><i>i</i><p><b>Live-search ready</b>Add a supported data-provider key for current merchant offers.</p></div></aside>
-      <div class="results"><div class="result-top"><div><p class="eyebrow">CURATED FOR YOU</p><h2>Popular picks, <em>sorted simply.</em></h2></div><label>Sort<select id="sort"><option value="relevance">Best match</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="rating">Highest rated</option></select></label></div><div class="status" id="status"></div><div class="grid" id="grid"></div></div>
+    <section class="hero">
+      <p class="eyebrow">Smart Product Discovery</p>
+      <h1>Find the best product,<br><em>not just more results.</em></h1>
+      <p class="intro">Search by what you need, set your budget, compare options side by side, and pick the right one.</p>
     </section>
-    <section class="how" id="how"><div><p class="eyebrow">A SIMPLE FLOW</p><h2>Less searching.<br><em>Better choosing.</em></h2></div><ol><li><span>01</span><div><h3>Describe your need</h3><p>Use everyday language and set a realistic budget.</p></div></li><li><span>02</span><div><h3>Review the options</h3><p>See price, merchant, rating, and product details.</p></div></li><li><span>03</span><div><h3>Choose where to buy</h3><p>Live results open the verified merchant listing.</p></div></li></ol></section>
-  </main><div id="drawer" hidden></div><footer>AgentPay · Product discovery prototype <span>Built for thoughtful shopping</span></footer>
+    <section class="search-box">
+      <form id="search-form">
+        <label class="query"><span>⌕</span><input id="query" placeholder='Try "headphones under 3000"' autocomplete="off"></label>
+        <label class="budget"><span>Max ₹</span><input id="budget" placeholder="Budget" inputmode="numeric"></label>
+        <button class="primary">Search →</button>
+      </form>
+      <div class="chips"><span>Try:</span><button data-q="headphones for study" data-budget="3000">Headphones ≤₹3k</button><button data-q="wireless keyboard" data-budget="2000">Keyboards ≤₹2k</button><button data-q="fitness band" data-budget="3000">Fitness bands</button></div>
+      <p class="kbd-hint">Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to clear</p>
+    </section>
+    <section class="catalogue" id="discover">
+      <aside>
+        <p class="eyebrow">Categories</p>
+        <div id="categories" class="categories">
+          <button class="active" data-category="All">All <small>6</small></button>
+          <button data-category="Audio">Audio <small>3</small></button>
+          <button data-category="Wearables">Wearables <small>1</small></button>
+          <button data-category="Accessories">Accessories <small>2</small></button>
+        </div>
+      </aside>
+      <div class="results">
+        <div class="result-top">
+          <h2>Results <em id="result-count"></em></h2>
+          <div class="result-controls">
+            <label>Sort <select id="sort"><option value="relevance">Best match</option><option value="low">Price ↑</option><option value="high">Price ↓</option><option value="rating">Top rated</option></select></label>
+            <div class="view-toggle"><button id="grid-view" class="active" title="Grid view">▦</button><button id="list-view" title="List view">≡</button></div>
+          </div>
+        </div>
+        <div class="status" id="status"></div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+    <section class="how" id="how">
+      <div>
+        <p class="eyebrow">How it works</p>
+        <h2>Three steps to<br><em>the right choice.</em></h2>
+      </div>
+      <ol>
+        <li><span>01</span><div><h3>Describe what you need</h3><p>Use natural language and set a realistic budget.</p></div></li>
+        <li><span>02</span><div><h3>Compare your options</h3><p>Select products to see price, rating, and details side by side.</p></div></li>
+        <li><span>03</span><div><h3>Choose confidently</h3><p>Pick the best match and go directly to the merchant.</p></div></li>
+      </ol>
+    </section>
+  </main>
+  <div id="drawer" hidden></div>
+  <div id="compare-panel" hidden></div>
+  <div id="toast" class="toast"></div>
+  <footer>AgentPay <span>Built for thoughtful shopping</span></footer>
 `
 
 const grid = document.querySelector('#grid')
@@ -31,7 +83,28 @@ const query = document.querySelector('#query')
 const budget = document.querySelector('#budget')
 const sort = document.querySelector('#sort')
 const drawer = document.querySelector('#drawer')
+const toast = document.querySelector('#toast')
+const comparePanel = document.querySelector('#compare-panel')
+const compareBtn = document.querySelector('#compare-btn')
+const resultCount = document.querySelector('#result-count')
 
+/* ── Helpers ───────────────────────────────────────────── */
+function showToast(message) {
+  toast.textContent = message
+  toast.classList.add('show')
+  setTimeout(() => toast.classList.remove('show'), 2200)
+}
+
+function priceBadge(price, products) {
+  const prices = products.map(p => p.price).sort((a, b) => a - b)
+  if (prices.length < 2) return ''
+  const rank = prices.indexOf(price) / (prices.length - 1)
+  if (rank <= 0.33) return '<span class="price-badge great">Great price</span>'
+  if (rank <= 0.66) return '<span class="price-badge good">Good value</span>'
+  return ''
+}
+
+/* ── Core logic ────────────────────────────────────────── */
 function matches(product) {
   const text = `${product.name} ${product.category} ${product.note}`.toLowerCase()
   const terms = state.query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -49,20 +122,102 @@ function selectedProducts() {
   return products
 }
 
-function card(product) {
-  const visual = product.image ? `<img src="${product.image}" alt="${product.name}" loading="lazy">` : `<span class="product-icon ${product.color || 'green'}">${product.icon || '✦'}</span>`
-  const badge = state.source === 'live' ? '<span class="live">Live offer</span>' : ''
-  return `<article class="card"><div class="visual ${product.image ? 'photo' : ''}">${badge}${visual}<button data-product="${product.id}" class="heart" aria-label="Save ${product.name}">♡</button></div><div class="card-copy"><p class="merchant">${product.merchant || 'Merchant offer'}</p><h3>${product.name}</h3><p class="note">${product.note || 'Current details returned by the product provider.'}</p><p class="rating">★ ${Number(product.rating || 0).toFixed(1)} <small>${product.reviews ? `(${Number(product.reviews).toLocaleString('en-IN')})` : ''}</small></p><div class="card-bottom"><strong>${money.format(product.price)}</strong><button data-product="${product.id}" class="details">View details →</button></div></div></article>`
+function card(product, allProducts) {
+  const visual = product.image ? `<img src="${product.image}" alt="${product.name}" loading="lazy">` : `<span class="product-icon ${product.color || 'green'}">${product.icon || '◆'}</span>`
+  const badge = state.source === 'live' ? '<span class="live">Live</span>' : ''
+  const isCompared = state.compareList.includes(product.id)
+  const valueBadge = priceBadge(product.price, allProducts)
+  return `<article class="card${isCompared ? ' selected' : ''}">
+    <div class="visual ${product.image ? 'photo' : ''}">
+      ${badge}${visual}${valueBadge}
+      <div class="card-actions">
+        <button data-share="${product.id}" class="share-btn" title="Copy details">↗</button>
+        <button data-compare="${product.id}" class="heart" title="${isCompared ? 'Remove from compare' : 'Add to compare'}">${isCompared ? '✓' : '♡'}</button>
+      </div>
+    </div>
+    <div class="card-copy">
+      <p class="merchant">${product.merchant || 'Merchant'}</p>
+      <h3>${product.name}</h3>
+      <p class="note">${product.note || 'Product details from provider.'}</p>
+      <p class="rating">★ ${Number(product.rating || 0).toFixed(1)} <small>${product.reviews ? `(${Number(product.reviews).toLocaleString('en-IN')})` : ''}</small></p>
+      <div class="card-bottom">
+        <strong>${money.format(product.price)}</strong>
+        <button data-product="${product.id}" class="details">View →</button>
+      </div>
+    </div>
+  </article>`
 }
 
 function render() {
   const products = selectedProducts()
   const live = state.source === 'live'
-  const fallbackNote = state.liveMessage ? ` · Live search: ${state.liveMessage}` : ' · Connect a provider for current web offers.'
-  status.innerHTML = `<i class="${live ? '' : 'demo'}"></i><b>${live ? 'Live merchant offers' : 'Demo catalogue'}</b><span>${products.length} matches${state.query ? ` for “${state.query}”` : ''}${live ? '' : fallbackNote}</span>`
-  grid.innerHTML = products.length ? products.map(card).join('') : `<div class="empty"><span>⌕</span><h3>No match yet</h3><p>Try a wider budget or fewer words.</p><button id="reset" class="outline">Reset filters</button></div>`
+  const fallbackNote = state.liveMessage ? ` · ${state.liveMessage}` : ''
+  status.innerHTML = `<i class="${live ? '' : 'demo'}"></i><b>${live ? 'Live offers' : 'Demo'}</b><span>${products.length} result${products.length !== 1 ? 's' : ''}${state.query ? ` for "${state.query}"` : ''}${fallbackNote}</span>`
+  resultCount.textContent = `· ${products.length}`
+  grid.className = `grid${state.viewMode === 'list' ? ' list-view' : ''}`
+  grid.innerHTML = products.length ? products.map(p => card(p, products)).join('') : `<div class="empty"><span>⌕</span><h3>No results</h3><p>Try a wider budget or different keywords.</p><button id="reset" class="outline">Reset filters</button></div>`
+  updateCompareBtn()
 }
 
+/* ── Compare ───────────────────────────────────────────── */
+function updateCompareBtn() {
+  const count = state.compareList.length
+  compareBtn.querySelector('b').textContent = count
+  compareBtn.classList.toggle('active', count > 0)
+}
+
+function toggleCompare(productId) {
+  const index = state.compareList.indexOf(productId)
+  if (index > -1) {
+    state.compareList.splice(index, 1)
+    showToast('Removed from compare')
+  } else {
+    if (state.compareList.length >= 4) { showToast('Max 4 items to compare'); return }
+    state.compareList.push(productId)
+    showToast('Added to compare')
+  }
+  render()
+}
+
+function showCompare() {
+  if (state.compareList.length < 2) { showToast('Select at least 2 products to compare'); return }
+  const items = state.compareList.map(id => state.products.find(p => p.id === id)).filter(Boolean)
+  const bestPrice = Math.min(...items.map(p => p.price))
+  const bestRating = Math.max(...items.map(p => p.rating || 0))
+  comparePanel.hidden = false
+  comparePanel.innerHTML = `<div class="compare-panel"><div class="compare-inner">
+    <div class="compare-header"><h2>Compare (${items.length})</h2><button class="compare-close" id="compare-close">✕</button></div>
+    <div class="compare-grid">${items.map(p => `<div class="compare-item">
+      <span class="product-icon ${p.color || 'green'}" style="width:60px;height:60px;font-size:28px;border-radius:16px;margin:0 auto 12px">${p.icon || '◆'}</span>
+      <h3>${p.name}</h3>
+      <div class="compare-row"><span>Price</span><strong class="${p.price === bestPrice ? 'compare-best' : ''}">${money.format(p.price)}${p.price === bestPrice ? ' ✓' : ''}</strong></div>
+      <div class="compare-row"><span>Rating</span><strong class="${(p.rating || 0) === bestRating ? 'compare-best' : ''}">★ ${(p.rating || 0).toFixed(1)}${(p.rating || 0) === bestRating ? ' ✓' : ''}</strong></div>
+      <div class="compare-row"><span>Reviews</span><strong>${(p.reviews || 0).toLocaleString('en-IN')}</strong></div>
+      <div class="compare-row"><span>Category</span><strong>${p.category}</strong></div>
+    </div>`).join('')}</div>
+  </div></div>`
+}
+
+/* ── Share ──────────────────────────────────────────────── */
+function shareProduct(productId) {
+  const product = state.products.find(p => p.id === productId)
+  if (!product) return
+  const text = `${product.name} — ${money.format(product.price)} · ★${(product.rating||0).toFixed(1)} · ${product.merchant || 'Merchant'}`
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!')).catch(() => showToast('Could not copy'))
+}
+
+/* ── Skeleton ──────────────────────────────────────────── */
+function skeletonCards(count = 6) {
+  return Array.from({ length: count }, () =>
+    `<div class="skeleton-card"><div class="skel-visual"></div><div class="skel-body"><div class="skel-line w30"></div><div class="skel-line w80"></div><div class="skel-line w100"></div><div class="skel-line w60"></div><div class="skel-line w40"></div></div></div>`
+  ).join('')
+}
+
+function scrollToResults() {
+  document.querySelector('#discover')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+/* ── Live search ───────────────────────────────────────── */
 async function liveSearch() {
   const endpoint = new URL('/api/products', location.origin)
   endpoint.searchParams.set('q', state.query || 'popular products')
@@ -78,7 +233,7 @@ async function liveSearch() {
   } catch (error) {
     state.products = demoProducts
     state.source = 'demo'
-    state.liveMessage = error.message === 'No live items' ? 'No matching current offers found.' : error.message
+    state.liveMessage = error.message === 'No live items' ? 'No matching offers found.' : error.message
   }
 }
 
@@ -86,25 +241,84 @@ function showProduct(product) {
   state.selected = product
   document.querySelector('#saved b').textContent = '1'
   drawer.hidden = false
-  drawer.innerHTML = `<div class="drawer-content"><div><p class="eyebrow">SAVED PICK</p><h2>${product.name}</h2><p>${money.format(product.price)} · ${product.merchant || 'Merchant offer'}</p></div><div class="drawer-actions">${product.url ? `<a class="primary open-offer" href="${product.url}" target="_blank" rel="noreferrer">Open merchant offer ↗</a>` : '<span class="demo-text">Demo item · no merchant link</span>'}<button id="close" aria-label="Close">×</button></div></div>`
+  drawer.innerHTML = `<div class="drawer-content"><div><p class="eyebrow">SAVED</p><h2>${product.name}</h2><p>${money.format(product.price)} · ${product.merchant || 'Merchant'}</p></div><div class="drawer-actions">${product.url ? `<a class="primary" href="${product.url}" target="_blank" rel="noreferrer">Open offer ↗</a>` : '<span class="demo-text">Demo · no link</span>'}<button id="close" aria-label="Close">✕</button></div></div>`
 }
 
-function skeletonCards(count = 6) {
-  return Array.from({ length: count }, () =>
-    `<div class="skeleton-card"><div class="skel-visual"></div><div class="skel-body"><div class="skel-line w30"></div><div class="skel-line w80"></div><div class="skel-line w100"></div><div class="skel-line w60"></div><div class="skel-line w40"></div></div></div>`
-  ).join('')
-}
+/* ── Events ────────────────────────────────────────────── */
+document.querySelector('#search-form').addEventListener('submit', async (event) => {
+  event.preventDefault()
+  state.query = query.value.trim(); state.budget = budget.value
+  grid.innerHTML = skeletonCards(); scrollToResults()
+  await liveSearch(); render()
+})
 
-function scrollToResults() {
-  document.querySelector('#discover')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
+document.querySelectorAll('[data-q]').forEach((button) => button.addEventListener('click', async () => {
+  query.value = button.dataset.q; budget.value = button.dataset.budget || ''
+  state.query = query.value; state.budget = budget.value
+  grid.innerHTML = skeletonCards(); scrollToResults()
+  await liveSearch(); render()
+}))
 
-document.querySelector('#search-form').addEventListener('submit', async (event) => { event.preventDefault(); state.query = query.value.trim(); state.budget = budget.value; grid.innerHTML = skeletonCards(); scrollToResults(); await liveSearch(); render() })
-document.querySelectorAll('[data-q]').forEach((button) => button.addEventListener('click', async () => { query.value = button.dataset.q; budget.value = button.dataset.budget; state.query = query.value; state.budget = budget.value; grid.innerHTML = skeletonCards(); scrollToResults(); await liveSearch(); render() }))
-document.querySelector('#categories').addEventListener('click', (event) => { const button = event.target.closest('[data-category]'); if (!button) return; state.category = button.dataset.category; document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item === button)); render() })
+document.querySelector('#categories').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-category]')
+  if (!button) return
+  state.category = button.dataset.category
+  document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item === button))
+  render()
+})
+
 sort.addEventListener('change', render)
-grid.addEventListener('click', (event) => { const button = event.target.closest('[data-product]'); if (!button) return; const product = state.products.find((item) => item.id === button.dataset.product); if (product) showProduct(product) })
+
+grid.addEventListener('click', (event) => {
+  const compareTarget = event.target.closest('[data-compare]')
+  if (compareTarget) { toggleCompare(compareTarget.dataset.compare); return }
+  const shareTarget = event.target.closest('[data-share]')
+  if (shareTarget) { shareProduct(shareTarget.dataset.share); return }
+  const detailTarget = event.target.closest('[data-product]')
+  if (detailTarget) {
+    const product = state.products.find((item) => item.id === detailTarget.dataset.product)
+    if (product) showProduct(product)
+  }
+})
+
+compareBtn.addEventListener('click', showCompare)
+comparePanel.addEventListener('click', (event) => {
+  if (event.target.id === 'compare-close' || event.target.classList.contains('compare-panel')) comparePanel.hidden = true
+})
+
 document.querySelector('#saved').addEventListener('click', () => { if (state.selected) showProduct(state.selected) })
 drawer.addEventListener('click', (event) => { if (event.target.id === 'close') drawer.hidden = true })
-document.addEventListener('click', (event) => { if (event.target.id !== 'reset') return; Object.assign(state, { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo' }); query.value = ''; budget.value = ''; document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item.dataset.category === 'All')); render() })
+
+document.addEventListener('click', (event) => {
+  if (event.target.id !== 'reset') return
+  Object.assign(state, { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo', liveMessage: '' })
+  query.value = ''; budget.value = ''
+  document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item.dataset.category === 'All'))
+  render()
+})
+
+/* ── View toggle ───────────────────────────────────────── */
+document.querySelector('#grid-view').addEventListener('click', () => {
+  state.viewMode = 'grid'
+  document.querySelector('#grid-view').classList.add('active')
+  document.querySelector('#list-view').classList.remove('active')
+  render()
+})
+document.querySelector('#list-view').addEventListener('click', () => {
+  state.viewMode = 'list'
+  document.querySelector('#list-view').classList.add('active')
+  document.querySelector('#grid-view').classList.remove('active')
+  render()
+})
+
+/* ── Keyboard shortcuts ────────────────────────────────── */
+document.addEventListener('keydown', (event) => {
+  if (event.key === '/' && document.activeElement.tagName !== 'INPUT') {
+    event.preventDefault(); query.focus()
+  }
+  if (event.key === 'Escape') {
+    query.blur(); drawer.hidden = true; comparePanel.hidden = true
+  }
+})
+
 render()
