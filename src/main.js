@@ -1,4 +1,5 @@
 import './style.css'
+import { mountScrollExpand } from './ScrollExpand.js'
 
 const demoProducts = [
   { id: 'boat', name: 'boAt Rockerz 450', merchant: 'Demo catalogue', price: 1499, rating: 4.2, reviews: 1842, category: 'Audio', icon: '🎧', color: 'purple', note: 'Wireless headphones for study and music.' },
@@ -23,6 +24,7 @@ app.innerHTML = `
     </div>
   </header>
   <main id="top">
+    <section class="scroll-hero" id="scroll-hero"></section>
     <section class="hero">
       <p class="eyebrow">Smart Product Discovery</p>
       <h1>Find the best product,<br><em>not just more results.</em></h1>
@@ -78,10 +80,10 @@ app.innerHTML = `
 `
 
 const grid = document.querySelector('#grid')
-const status = document.querySelector('#status')
-const query = document.querySelector('#query')
-const budget = document.querySelector('#budget')
-const sort = document.querySelector('#sort')
+const statusEl = document.querySelector('#status')
+const queryEl = document.querySelector('#query')
+const budgetEl = document.querySelector('#budget')
+const sortEl = document.querySelector('#sort')
 const drawer = document.querySelector('#drawer')
 const toast = document.querySelector('#toast')
 const comparePanel = document.querySelector('#compare-panel')
@@ -116,9 +118,9 @@ function matches(product) {
 
 function selectedProducts() {
   const products = state.products.filter(matches)
-  if (sort.value === 'low') return products.sort((a, b) => a.price - b.price)
-  if (sort.value === 'high') return products.sort((a, b) => b.price - a.price)
-  if (sort.value === 'rating') return products.sort((a, b) => b.rating - a.rating)
+  if (sortEl.value === 'low') return products.sort((a, b) => a.price - b.price)
+  if (sortEl.value === 'high') return products.sort((a, b) => b.price - a.price)
+  if (sortEl.value === 'rating') return products.sort((a, b) => b.rating - a.rating)
   return products
 }
 
@@ -148,11 +150,11 @@ function card(product, allProducts) {
   </article>`
 }
 
-function render() {
+function renderProducts() {
   const products = selectedProducts()
   const live = state.source === 'live'
   const fallbackNote = state.liveMessage ? ` · ${state.liveMessage}` : ''
-  status.innerHTML = `<i class="${live ? '' : 'demo'}"></i><b>${live ? 'Live offers' : 'Demo'}</b><span>${products.length} result${products.length !== 1 ? 's' : ''}${state.query ? ` for "${state.query}"` : ''}${fallbackNote}</span>`
+  statusEl.innerHTML = `<i class="${live ? '' : 'demo'}"></i><b>${live ? 'Live offers' : 'Demo'}</b><span>${products.length} result${products.length !== 1 ? 's' : ''}${state.query ? ` for "${state.query}"` : ''}${fallbackNote}</span>`
   resultCount.textContent = `· ${products.length}`
   grid.className = `grid${state.viewMode === 'list' ? ' list-view' : ''}`
   grid.innerHTML = products.length ? products.map(p => card(p, products)).join('') : `<div class="empty"><span>⌕</span><h3>No results</h3><p>Try a wider budget or different keywords.</p><button id="reset" class="outline">Reset filters</button></div>`
@@ -176,7 +178,7 @@ function toggleCompare(productId) {
     state.compareList.push(productId)
     showToast('Added to compare')
   }
-  render()
+  renderProducts()
 }
 
 function showCompare() {
@@ -247,16 +249,16 @@ function showProduct(product) {
 /* ── Events ────────────────────────────────────────────── */
 document.querySelector('#search-form').addEventListener('submit', async (event) => {
   event.preventDefault()
-  state.query = query.value.trim(); state.budget = budget.value
+  state.query = queryEl.value.trim(); state.budget = budgetEl.value
   grid.innerHTML = skeletonCards(); scrollToResults()
-  await liveSearch(); render()
+  await liveSearch(); renderProducts()
 })
 
 document.querySelectorAll('[data-q]').forEach((button) => button.addEventListener('click', async () => {
-  query.value = button.dataset.q; budget.value = button.dataset.budget || ''
-  state.query = query.value; state.budget = budget.value
+  queryEl.value = button.dataset.q; budgetEl.value = button.dataset.budget || ''
+  state.query = queryEl.value; state.budget = budgetEl.value
   grid.innerHTML = skeletonCards(); scrollToResults()
-  await liveSearch(); render()
+  await liveSearch(); renderProducts()
 }))
 
 document.querySelector('#categories').addEventListener('click', (event) => {
@@ -264,10 +266,10 @@ document.querySelector('#categories').addEventListener('click', (event) => {
   if (!button) return
   state.category = button.dataset.category
   document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item === button))
-  render()
+  renderProducts()
 })
 
-sort.addEventListener('change', render)
+sortEl.addEventListener('change', renderProducts)
 
 grid.addEventListener('click', (event) => {
   const compareTarget = event.target.closest('[data-compare]')
@@ -292,9 +294,9 @@ drawer.addEventListener('click', (event) => { if (event.target.id === 'close') d
 document.addEventListener('click', (event) => {
   if (event.target.id !== 'reset') return
   Object.assign(state, { products: demoProducts, query: '', budget: '', category: 'All', source: 'demo', liveMessage: '' })
-  query.value = ''; budget.value = ''
+  queryEl.value = ''; budgetEl.value = ''
   document.querySelectorAll('[data-category]').forEach((item) => item.classList.toggle('active', item.dataset.category === 'All'))
-  render()
+  renderProducts()
 })
 
 /* ── View toggle ───────────────────────────────────────── */
@@ -302,23 +304,45 @@ document.querySelector('#grid-view').addEventListener('click', () => {
   state.viewMode = 'grid'
   document.querySelector('#grid-view').classList.add('active')
   document.querySelector('#list-view').classList.remove('active')
-  render()
+  renderProducts()
 })
 document.querySelector('#list-view').addEventListener('click', () => {
   state.viewMode = 'list'
   document.querySelector('#list-view').classList.add('active')
   document.querySelector('#grid-view').classList.remove('active')
-  render()
+  renderProducts()
 })
 
 /* ── Keyboard shortcuts ────────────────────────────────── */
 document.addEventListener('keydown', (event) => {
   if (event.key === '/' && document.activeElement.tagName !== 'INPUT') {
-    event.preventDefault(); query.focus()
+    event.preventDefault(); queryEl.focus()
   }
   if (event.key === 'Escape') {
-    query.blur(); drawer.hidden = true; comparePanel.hidden = true
+    queryEl.blur(); drawer.hidden = true; comparePanel.hidden = true
   }
 })
 
-render()
+/* ── Init ──────────────────────────────────────────────── */
+renderProducts()
+
+/* ── ScrollExpand hero ─────────────────────────────────── */
+mountScrollExpand(document.querySelector('#scroll-hero'), {
+  src: '/hero.svg',
+  title: 'AgentPay',
+  scrollHint: 'Scroll to explore ↓',
+  useWindowScroll: true,
+  startWidth: 50,
+  startHeight: 60,
+  startRadius: 20,
+  endRadius: 0,
+  mediaZoom: 1.25,
+  scrollDistance: 1.0,
+  holdDistance: 0.2,
+  smoothing: 0.08,
+  overlayScrim: 0.5,
+  overlayHTML: `
+    <h2>Discover · Compare · Choose</h2>
+    <p>The smarter way to find exactly what you need, within your budget.</p>
+  `,
+})

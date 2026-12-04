@@ -76,6 +76,13 @@ h1, h2, h3, p { margin-top: 0 }
   background: rgba(0,0,0,.15); border-radius: 50%; font-size: 10px;
 }
 
+/* ── Scroll Hero wrapper ───────────────────────────────── */
+.scroll-hero {
+  width: 100%;
+  margin-top: -64px;
+  position: relative;
+}
+
 /* ── Hero ──────────────────────────────────────────────── */
 .hero {
   max-width: 1200px; margin: auto; padding: 80px 24px 50px;
@@ -394,6 +401,7 @@ footer {
 }
 @media (max-width: 580px) {
   .topbar { padding: 0 16px; height: 56px }
+  .scroll-hero { margin-top: -56px }
   .hero { padding: 44px 16px 28px }
   h1 { font-size: 28px }
   .intro { font-size: 14px }
